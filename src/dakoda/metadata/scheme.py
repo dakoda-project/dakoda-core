@@ -18,6 +18,7 @@ from xsdata.models.datatype import XmlDate, XmlPeriod
 from xsdata.exceptions import ConverterWarning
 
 from dakoda.uima import T_META
+from dakoda.metadata.enum_converter import register_fast_enum_converter
 from dakoda.metadata.constants import (
     LanguageCode,
     LanguageGroup,
@@ -2405,6 +2406,7 @@ def period_converter(value):
     return XmlPeriod(str(value))
 
 converter.register_converter(XmlPeriod, period_converter)
+register_fast_enum_converter()
 
 @dataclass
 class MetaData(DocumentType):

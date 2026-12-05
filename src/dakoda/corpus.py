@@ -33,6 +33,7 @@ from dataclasses import dataclass
 
 from enum import Enum
 import requests
+import shutil
 import zipfile
 
 DataSubset = Literal["cas", "meta"]
@@ -106,8 +107,10 @@ class DakodaDocument:
             MetaData object containing document metadata.
         """
         if self._meta is None:
-            # Cached next to (or alongside, for archives) the corpus, never inside the archive itself.
-            cached_file = self.corpus.cache_dir / f"{self.id}.json"
+            # All cache files live under one hidden folder so they're easy to find and wipe.
+            cache_dir = self.corpus.meta_cache_dir
+            cache_dir.mkdir(parents=True, exist_ok=True)
+            cached_file = cache_dir / f"{self.id}.json"
             if cached_file.is_file():
                 self._meta = MetaData.from_json_file(cached_file)
             else:
@@ -618,6 +621,10 @@ class DakodaCorpus:
     def document_paths(self):
         return self._document_paths.copy()
 
+    @property
+    def meta_cache_dir(self) -> Path:
+        return self.cache_dir / ".dakoda_cache" / "meta"
+
     # =========================================================
     # Utility
     # =========================================================
@@ -627,6 +634,10 @@ class DakodaCorpus:
             raise ValueError("No documents in the corpus.")
 
         return random.choice(self._docs)
+
+    def clear_cache(self):
+        """Remove all cached metadata and index files for this corpus."""
+        shutil.rmtree(self.cache_dir / ".dakoda_cache", ignore_errors=True)
 
 @dataclass
 class FieldMapping:
@@ -734,7 +745,7 @@ class IndexCache:
         self.corpus = corpus
         self.cache_name = cache_name
         if cache_dir is None:
-            cache_dir = self.corpus.cache_dir / ".index"
+            cache_dir = self.corpus.cache_dir / ".dakoda_cache" / "index"
         self.cache_dir = Path(cache_dir)
         self.cache_dir.mkdir(parents=True, exist_ok=True)
 
