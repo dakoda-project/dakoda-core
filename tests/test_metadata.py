@@ -1,6 +1,9 @@
-import pytest
-
+import json
 import tempfile
+
+import pytest
+from xsdata.models.datatype import XmlDate, XmlPeriod
+
 from dakoda.metadata import MetaData
 from pathlib import Path
 
@@ -30,3 +33,51 @@ def test_serialization_deserialization_with_tmpfile(test_corpus):
 
         finally:
             tmp_path.unlink(missing_ok=True)
+
+
+def _meta_with_publication_date(value):
+    return MetaData.from_json_string(
+        json.dumps(
+            {
+                "corpus": {
+                    "administrative": {"corpus_admin_dateOfPublication": value}
+                }
+            }
+        )
+    )
+
+
+def _publication_date(meta):
+    return meta.corpus.administrative.corpus_admin_dateOfPublication
+
+
+@pytest.mark.parametrize(
+    "value, expected",
+    [
+        ("2018-08-24", XmlDate(2018, 8, 24)),
+        ("2018-08-24Z", XmlDate(2018, 8, 24, 0)),
+        ("2018-08", XmlPeriod("2018-08")),
+        ("2018", XmlPeriod("2018")),
+    ],
+)
+def test_publication_date_roundtrip(value, expected):
+    """Dates keep type and value when written to and read back from JSON."""
+    meta = _meta_with_publication_date(value)
+    reloaded = MetaData.from_json_string(meta.to_json_string())
+
+    for m in (meta, reloaded):
+        date = _publication_date(m)
+        assert type(date) is type(expected)
+        assert date == expected
+
+
+def test_publication_date_from_list():
+    """Existing JSON caches contain dates as [year, month, day, offset]."""
+    meta = _meta_with_publication_date([2018, 8, 24, None])
+    assert _publication_date(meta) == XmlDate(2018, 8, 24)
+
+
+def test_iter_flat_yields_date_as_single_value():
+    meta = _meta_with_publication_date("2018-08-24")
+    values = [v for k, v in meta.iter_flat() if k == "corpus_admin_dateOfPublication"]
+    assert values == [XmlDate(2018, 8, 24)]

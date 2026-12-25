@@ -16,6 +16,7 @@ from xsdata.formats.converter import converter
 from xsdata.formats.dataclass.parsers.config import ParserConfig
 from xsdata.models.datatype import XmlDate, XmlPeriod
 from xsdata.exceptions import ConverterWarning
+from xsdata.utils.dates import validate_date
 
 from dakoda.uima import T_META
 from dakoda.metadata.enum_converter import register_fast_enum_converter
@@ -2374,6 +2375,9 @@ def _traverse_dataclass_fields(obj: Any) -> Iterator[Tuple[str, Any]]:
             continue
         elif is_dataclass(field_value):
             yield from _traverse_dataclass_fields(field_value)
+        elif isinstance(field_value, XmlDate):
+            # XmlDate is a NamedTuple, but a single value and not a sequence
+            yield (field.name, field_value)
         elif isinstance(field_value, (list, tuple)):
             for i, item in enumerate(field_value):
                 if is_dataclass(item):
@@ -2395,17 +2399,28 @@ def _traverse_dataclass_fields(obj: Any) -> Iterator[Tuple[str, Any]]:
                 field_value = field_value.value
             yield (field.name, field_value)
 
-# xml dates are not correctly deserialised without this
 def period_converter(value):
-    if isinstance(value, list):
-        if len(value) >= 3 and all(v is not None for v in value[:3]):
-            formatted_date = f"{value[0]:04d}-{value[1]:02d}-{value[2]:02d}"
-            return XmlPeriod(formatted_date)
-        else:
-            return XmlPeriod(str(value))
+    # str() because JSON may contain plain numbers, e.g. a year as 2018
     return XmlPeriod(str(value))
 
+
+def date_converter(value):
+    """Deserialize an XmlDate from an ISO string or from its JSON list form.
+
+    XmlDate is a NamedTuple, so to_json_string() writes it as
+    [year, month, day, offset]. Without this converter, reading such a list
+    back silently falls through to str.
+    """
+    if isinstance(value, (list, tuple)):
+        if len(value) not in (3, 4) or not all(isinstance(v, int) for v in value[:3]):
+            raise ValueError(f"Not a valid date: {value!r}")
+        validate_date(*value[:3])
+        return XmlDate(*value)
+    return XmlDate.from_string(value)
+
+
 converter.register_converter(XmlPeriod, period_converter)
+converter.register_converter(XmlDate, date_converter)
 register_fast_enum_converter()
 
 @dataclass
