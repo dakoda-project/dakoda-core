@@ -3,7 +3,6 @@ import itertools
 import random
 
 import pytest
-from conftest import TESTFILES_DIR
 
 from dakoda.corpus import DakodaCorpus, DakodaDocument, CasIndexer, MetaDataIndexer
 
@@ -69,10 +68,10 @@ def test_random_doc(test_corpus):
     doc = test_corpus.random_doc()
     assert len(doc.text) > 0
 
-def test_empty_corpus():
+def test_empty_corpus(tmp_path):
     """Creating a corpus from an empty directory should raise ``ValueError``. """
     with pytest.raises(ValueError):
-        DakodaCorpus(source=TESTFILES_DIR / "EmptyCorpus")
+        DakodaCorpus(source=tmp_path)
 
 
 def test_document(test_cas, test_corpus):

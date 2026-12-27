@@ -1,6 +1,9 @@
-data
+data/*
+!data/README.md
 !data/test.xmi
 !data/Merlin_test
+data/Merlin_test/*
+!data/Merlin_test/*.xmi
 scratches
 
 .idea/
