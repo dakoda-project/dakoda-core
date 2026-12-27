@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "dakoda-core"
-version = "0.2.0"
+version = "0.3.0"
 description = "A Python library for DAKODA corpus management and querying."
 license = "Apache-2.0"
 authors = [
@@ -26,11 +26,12 @@ packages = [
 "Bug Tracker" = "https://github.com/dakoda-project/dakoda-core/issues"
 
 [tool.poetry.dependencies]
-python = ">=3.9,<3.14"
+python = ">=3.10,<3.15"
 polars = ">=1.30.0,<2.0.0"
 dkpro-cassis = ">=0.10.1,<1.0.0"
 xsdata = "22.12"
 requests = "^2.32.0"
+importlib-resources = ">=6.4.0,<7.0.0"
 
 [tool.poetry.group.dev.dependencies]
 black = "^25.1.0"
