@@ -11,7 +11,8 @@ permissions:
 jobs:
   test:
     name: Python ${{ matrix.python-version }}
-    runs-on: ubuntu-latest
+    # Not ubuntu-latest: GitHub provides no Python 3.9 for newer Ubuntu images
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     strategy:
       # Show the result for every Python version, even if one fails
