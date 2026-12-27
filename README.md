@@ -6,7 +6,7 @@ DAKODA is an interdisciplinary project with the overarching goal of advancing th
 
 ## Installation
 
-Requires Python 3.9 to 3.13.
+Requires Python 3.10 to 3.14.
 
 ```bash
 pip install dakoda-core
