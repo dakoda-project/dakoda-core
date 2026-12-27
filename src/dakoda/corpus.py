@@ -399,10 +399,19 @@ class DakodaCorpus:
             self._init_from_archive(archive_path, cache_dir=cache_dir)
             return
 
-        if not keep_archived and cache_dir.exists():
-            print(f"[CACHE LOAD] Using cached corpus: {corpus_name}")
-            self._init_from_filesystem(cache_dir)
-            return
+        if not keep_archived:
+            # The folder alone is no proof of extracted files: with keep_archived=True it only holds the zip.
+            if any(cache_dir.glob("*.xmi")):
+                print(f"[CACHE LOAD] Using cached corpus: {corpus_name}")
+                self._init_from_filesystem(cache_dir)
+                return
+
+            if archive_path.is_file():
+                print(f"[CACHE LOAD] Extracting cached corpus archive: {corpus_name}")
+                with zipfile.ZipFile(archive_path, "r") as zf:
+                    zf.extractall(cache_dir)
+                self._init_from_filesystem(cache_dir)
+                return
 
         # -----------------------------------------------------
         # Download notwendig

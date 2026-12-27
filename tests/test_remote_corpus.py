@@ -167,6 +167,52 @@ def test_remote_uses_cache(monkeypatch, tmp_path):
     assert called is False
 
 
+@pytest.fixture
+def download_count(monkeypatch, tmp_path, fake_remote_zip):
+    """Serve the fake zip into an empty cache and record each download."""
+    downloads = []
+
+    class FakeResponse:
+        content = fake_remote_zip
+
+        def raise_for_status(self):
+            return None
+
+    def fake_get(url, *args, **kwargs):
+        downloads.append(url)
+        return FakeResponse()
+
+    monkeypatch.setattr("dakoda.corpus.requests.get", fake_get)
+    monkeypatch.setattr(DakodaCorpus, "CACHE_DIR", tmp_path / ".dakoda" / "corpora")
+    return lambda: len(downloads)
+
+
+def test_cached_archive_is_extracted_without_keep_archived(download_count):
+    """Loading with keep_archived=True must not break later loads without it."""
+    archived = DakodaCorpus("BMAT_L2", keep_archived=True)
+    assert archived.is_archive is True
+
+    # the second load reads the files extracted by the first one
+    for _ in range(2):
+        corpus = DakodaCorpus("BMAT_L2")
+        assert corpus.is_archive is False
+        assert corpus.name == "BMAT-L2"
+        assert [doc.id for doc in corpus] == ["doc1", "doc2"]
+
+    assert download_count() == 1
+
+    # the archive is still there for keep_archived=True
+    assert DakodaCorpus("BMAT_L2", keep_archived=True).is_archive is True
+    assert download_count() == 1
+
+
+def test_empty_cache_folder_triggers_download(download_count):
+    (DakodaCorpus.CACHE_DIR / "BMAT-L2").mkdir(parents=True)
+
+    assert len(DakodaCorpus("BMAT_L2")) == 2
+    assert download_count() == 1
+
+
 def test_remote_pathlike_string_error_has_hint(monkeypatch, tmp_path):
 
     called = False
