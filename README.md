@@ -4,64 +4,123 @@ A Python library for [DAKODA](https://dakoda.org/) corpus management.
 
 DAKODA is an interdisciplinary project with the overarching goal of advancing the data competencies of early-career researchers in German as a Foreign/Second Language (DaF/DaZ) in the field of learner corpus research. The project develops language technology resources for acquisition-related research questions and tests them based on a broad data foundation.
 
-## Prerequisites
+## Installation
 
-- **Python 3.9+** (3.11+ recommended via [pyenv](https://github.com/pyenv/pyenv?tab=readme-ov-file#a-getting-pyenv))
-- **Poetry** for dependency management (see [installation](https://python-poetry.org/docs/#installing-with-the-official-installer) guide)
+Requires Python 3.9 to 3.13.
 
-## Setup
+```bash
+pip install dakoda-core
+```
 
-1. Clone the repository
+## Usage
 
-    ```bash
-    git clone git@github.com:dakoda-project/dakoda-core.git
-    cd dakoda-core
-   ```
-    
-2. Install dependencies and create virtual environment
+### Load a corpus
 
-    ```bash
-    poetry install
-    ```
-   
-3. Verify installation
-    
-    ```bash
-    poetry run python -c "from dakoda import *; print('Dakoda Core installed successfully!')"
-    ```
+Public DAKODA corpora are downloaded by name on first use and cached in `.dakoda/corpora` in the current working directory:
+
+```python
+from dakoda import Dakoda
+
+corpus = Dakoda("OSNA-L2")
+print(len(corpus))  # 84
+```
+
+To see which corpora are available for download:
+
+```python
+from dakoda.corpus import DakodaPublicCorpusName
+
+print([c.value for c in DakodaPublicCorpusName])
+```
+
+Pass `keep_archived=True` to keep the corpus zipped on disk. You can also load a corpus you already have, either a folder with XMI files or a zip archive:
+
+```python
+corpus = Dakoda("path/to/corpus")
+corpus = Dakoda("path/to/corpus.zip")
+```
+
+Each corpus has its own licence, see `corpus_admin_licence` in the metadata.
+
+### Work with documents
+
+```python
+doc = corpus[0]  # or by id: corpus["k002s01t01"]
+
+print(doc.text)
+print(doc.learner.pos_tags[:3])        # [POS(Da[ADV]), POS(kam[VVFIN]), POS(der[ART])]
+print(doc.target_hypothesis.text)      # corrected version of the learner text
+print([s.value for s in doc.learner.stages])  # acquisition stages, e.g. INV, SVO, SEP
+```
+
+The views `learner` and `target_hypothesis` both offer `text`, `tokens`, `lemmas`, `pos_tags`, `sentences` and `stages`.
+
+### Read metadata
+
+```python
+admin = doc.meta.corpus.administrative
+print(admin.corpus_admin_licence)            # CC BY-NC-SA 3.0
+print(admin.corpus_admin_dateOfPublication)  # 2010-06-09
+
+doc.meta.print_schema_tree()  # show all available fields
+```
+
+### Query a corpus
+
+Index a corpus with a query to get the list of matching documents:
+
+```python
+from dakoda import annotation, count, field, value, view
+
+# documents by learners with a given gender
+docs = corpus[field("learner_socio_gender") & value("male")]
+
+# learner texts that contain an inversion (INV)
+docs = corpus[view("learner") & annotation("Stage") & value("INV")]
+
+# learner texts with more than 100 tokens
+docs = corpus[count(view("learner") & annotation("Token"), "gt", 100)]
+```
+
+`&`, `|` and `~` work on single index entries, not on whole documents. To combine conditions on different fields or annotations, run one query per condition and intersect the results by `doc.id`.
+
+The first query on a corpus builds an index, which can take a while for large corpora.
 
 ## Development
 
-### Project Structure
+### Setup
+
+You need [Poetry](https://python-poetry.org/docs/#installing-with-the-official-installer) for dependency management.
+
+```bash
+git clone https://github.com/dakoda-project/dakoda-core.git
+cd dakoda-core
+poetry install
+```
+
+### Project structure
 
 ```
 dakoda-core/
 ├── src/
-│   └── dakoda/           
-│       ├── corpus.py     
-│       ├── countries.py  
-│       ├── languages.py  
-│       ├── dakoda_types.py          
-│       ├── dakoda_metadata_scheme.py 
-│       ├── util.py      
-│       └── res/          
-│           ├── dakoda-logo.png
-│           └── dakoda_typesystem.xml
-├── tests/                
-└── data/                 
+│   └── dakoda/
+│       ├── corpus.py              # corpora, documents, download, indexing
+│       ├── query.py               # query predicates
+│       ├── uima.py                # access to UIMA CAS views and annotations
+│       ├── metadata/
+│       │   ├── scheme.py          # metadata schema and MetaData class
+│       │   ├── constants.py       # enums used by the schema
+│       │   └── enum_converter.py  # fast enum parsing
+│       └── res/                   # type system, logo, type mappings
+├── tests/
+└── data/                          # test data
 ```
 
-### Running Tests
+### Running tests
 
 ```bash
-# Run all tests
 poetry run pytest
-
-# Run with coverage
-poetry run pytest --cov=dakoda
 ```
-
-
 
 ## Contributing
 
@@ -102,4 +161,4 @@ Notes:
 
 ## License
 
-This project is licensed under the Apache License 2.0. See [LICENSE](LICENSE).
+This project is licensed under the Apache License 2.0. See [LICENSE](https://github.com/dakoda-project/dakoda-core/blob/main/LICENSE).
