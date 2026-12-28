@@ -71,8 +71,15 @@ def test_publication_date_roundtrip(value, expected):
         assert date == expected
 
 
+@pytest.mark.parametrize("value", ["2018-08-24", "2018-08-24Z", "2018-08", "2018"])
+def test_publication_date_is_written_as_iso_string(value):
+    data = json.loads(_meta_with_publication_date(value).to_json_string())
+    admin = data["corpus"]["administrative"]
+    assert admin["corpus_admin_dateOfPublication"] == value
+
+
 def test_publication_date_from_list():
-    """Existing JSON caches contain dates as [year, month, day, offset]."""
+    """JSON caches written up to version 0.2 contain dates as [year, month, day, offset]."""
     meta = _meta_with_publication_date([2018, 8, 24, None])
     assert _publication_date(meta) == XmlDate(2018, 8, 24)
 

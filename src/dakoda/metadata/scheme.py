@@ -2407,9 +2407,9 @@ def period_converter(value):
 def date_converter(value):
     """Deserialize an XmlDate from an ISO string or from its JSON list form.
 
-    XmlDate is a NamedTuple, so to_json_string() writes it as
-    [year, month, day, offset]. Without this converter, reading such a list
-    back silently falls through to str.
+    Up to version 0.2, to_json_string() wrote dates as
+    [year, month, day, offset], and existing caches still contain such lists.
+    Without this converter, reading them silently falls through to str.
     """
     if isinstance(value, (list, tuple)):
         if len(value) not in (3, 4) or not all(isinstance(v, int) for v in value[:3]):
@@ -2417,6 +2417,15 @@ def date_converter(value):
         validate_date(*value[:3])
         return XmlDate(*value)
     return XmlDate.from_string(value)
+
+
+def _json_dict(items):
+    """Build a dict for asdict(), with dates as ISO strings.
+
+    This cannot be done in CustomJSONEncoder: XmlDate is a NamedTuple, which
+    json always writes as a list, without asking the encoder.
+    """
+    return {k: str(v) if isinstance(v, XmlDate) else v for k, v in items}
 
 
 converter.register_converter(XmlPeriod, period_converter)
@@ -2627,4 +2636,4 @@ class MetaData(DocumentType):
         See Also:
             dakoda.metadata.CustomJSONEncoder.
         """
-        return json.dumps(asdict(self), cls=CustomJSONEncoder)
+        return json.dumps(asdict(self, dict_factory=_json_dict), cls=CustomJSONEncoder)
