@@ -35,6 +35,7 @@ from dakoda.query import (
     ColumnPredicate,
 )
 import polars as pl
+import pytest
 
 
 def test_query(cas_index):
@@ -135,6 +136,15 @@ def test_string_operations(sample_index):
 def test_list_operations(sample_index):
     assert in_list([1, 2, 3]).evaluate(sample_index).sum() >= 0
     assert not_in_list([99, 100]).evaluate(sample_index).sum() > 0
+
+
+@pytest.mark.parametrize("values", [[1, 3], [1.0, 3.0], [1, 3.0]])
+def test_numeric_list_operations(values):
+    index = pl.DataFrame({"idx": [0, 1, 2, 3], "value": ["1", "2", "3.0", "text"]})
+
+    assert in_list(values).evaluate(index).to_list() == [True, False, True, False]
+    # "text" is not a number, so it matches neither query
+    assert not_in_list(values).evaluate(index).to_list() == [False, True, False, False]
 
 
 def test_null_operations(sample_index):

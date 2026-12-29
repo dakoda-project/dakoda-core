@@ -219,14 +219,19 @@ class ColumnPredicate(Predicate):
         if cast_type is not None:
             series = _cast_safe(series, cast_type)
 
+        value = self.value
+        if cast_type == pl.Float64 and isinstance(value, list):
+            # The column was cast to float. polars 2 no longer compares it to a list of ints.
+            value = [None if v is None else float(v) for v in value]
+
         if self.operator not in ["is_null", "is_not_null"]:
             return index.select(
                 pl.when(series.is_not_null())
-                .then(op_fn(series, self.value))
+                .then(op_fn(series, value))
                 .otherwise(False)
             ).to_series()
         else:
-            return op_fn(series, self.value)
+            return op_fn(series, value)
 
 
 @dataclass
