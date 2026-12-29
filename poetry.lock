@@ -902,4 +902,4 @@ test = ["codecov", "pre-commit", "pytest", "pytest-benchmark", "pytest-cov", "to
 [metadata]
 lock-version = "2.1"
 python-versions = ">=3.10,<3.15"
-content-hash = "c8d2ad25b5f2650a4deebf57aa93e2aa6cf155573c27412a4a545f6175d4728e"
+content-hash = "8c194456c05c9ec067ab0aaf0bc4b09a529b69740f4ada02e9e592712ea6f85b"
